@@ -292,10 +292,13 @@ def main() -> None:
         llm_dim=hidden_size if mil_mode == "none" else None,
     ).to(device)
     trainable = [value for value in model.parameters() if value.requires_grad]
+    import inspect
+    fused = True if torch.cuda.is_available() and 'fused' in inspect.signature(torch.optim.AdamW).parameters else False
     optimizer = torch.optim.AdamW(
         trainable,
         lr=float(config["training"]["learning_rate"]),
         weight_decay=float(config["training"]["weight_decay"]),
+        fused=fused,
     )
     epochs = int(config["training"]["epochs"])
     accumulation = int(config["training"]["gradient_accumulation"])

@@ -1,4 +1,6 @@
 from torch.optim import AdamW, Adam
+import torch
+import inspect
 
 def separate_weight_decayable_params(params):
     wd_params, no_wd_params = [], []
@@ -17,11 +19,12 @@ def get_optimizer(
     group_wd_params = True,
     **kwargs
 ):
+    fused = True if torch.cuda.is_available() and 'fused' in inspect.signature(AdamW).parameters else False
     if filter_by_requires_grad:
         params = list(filter(lambda t: t.requires_grad, params))
 
     if wd == 0:
-        return Adam(params, lr = lr, betas = betas, eps = eps)
+        return Adam(params, lr = lr, betas = betas, eps = eps, fused = fused)
 
     if group_wd_params:
         wd_params, no_wd_params = separate_weight_decayable_params(params)
@@ -30,5 +33,4 @@ def get_optimizer(
             {'params': wd_params},
             {'params': no_wd_params, 'weight_decay': 0},
         ]
-
-    return AdamW(params, lr = lr, weight_decay = wd, betas = betas, eps = eps)
+    return AdamW(params, lr = lr, weight_decay = wd, betas = betas, eps = eps, fused = fused, foreach=True)
